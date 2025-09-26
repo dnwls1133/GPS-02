@@ -7,12 +7,12 @@
       "RelativeMoniker": "D:0:0:{A31103BF-B944-40C5-A385-891D1AE5B712}|GPS-02\\GPS-02.vcxproj|solutionrelative:GPS-02\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\dnwls\\Desktop\\\uCEF4\uD4E8\uD130 \uADF8\uB798\uD53D\uC2A4 \uACFC\uC81C \uBAA8\uC74C\\GPS-02\\GPS-02\\vertex.glsl||{8B382828-6202-11D1-8870-0000F87579D2}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:GPS-02\\vertex.glsl||{8B382828-6202-11D1-8870-0000F87579D2}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\dnwls\\Desktop\\\uCEF4\uD4E8\uD130 \uADF8\uB798\uD53D\uC2A4 \uACFC\uC81C \uBAA8\uC74C\\GPS-02\\GPS-02\\fragment.glsl||{8B382828-6202-11D1-8870-0000F87579D2}",
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:GPS-02\\fragment.glsl||{8B382828-6202-11D1-8870-0000F87579D2}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\dnwls\\Desktop\\\uCEF4\uD4E8\uD130 \uADF8\uB798\uD53D\uC2A4 \uACFC\uC81C \uBAA8\uC74C\\GPS-02\\GPS-02\\vertex.glsl||{8B382828-6202-11D1-8870-0000F87579D2}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:GPS-02\\vertex.glsl||{8B382828-6202-11D1-8870-0000F87579D2}"
     }
   ],
   "DocumentGroupContainers": [
@@ -26,26 +26,26 @@
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 1,
               "Title": "fragment.glsl",
               "DocumentMoniker": "C:\\Users\\dnwls\\Desktop\\\uCEF4\uD4E8\uD130 \uADF8\uB798\uD53D\uC2A4 \uACFC\uC81C \uBAA8\uC74C\\GPS-02\\GPS-02\\fragment.glsl",
               "RelativeDocumentMoniker": "GPS-02\\fragment.glsl",
               "ToolTip": "C:\\Users\\dnwls\\Desktop\\\uCEF4\uD4E8\uD130 \uADF8\uB798\uD53D\uC2A4 \uACFC\uC81C \uBAA8\uC74C\\GPS-02\\GPS-02\\fragment.glsl",
               "RelativeToolTip": "GPS-02\\fragment.glsl",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAQAAAA6AAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAUAAAAfAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
               "WhenOpened": "2025-09-22T05:59:48.841Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 2,
               "Title": "vertex.glsl",
               "DocumentMoniker": "C:\\Users\\dnwls\\Desktop\\\uCEF4\uD4E8\uD130 \uADF8\uB798\uD53D\uC2A4 \uACFC\uC81C \uBAA8\uC74C\\GPS-02\\GPS-02\\vertex.glsl",
               "RelativeDocumentMoniker": "GPS-02\\vertex.glsl",
               "ToolTip": "C:\\Users\\dnwls\\Desktop\\\uCEF4\uD4E8\uD130 \uADF8\uB798\uD53D\uC2A4 \uACFC\uC81C \uBAA8\uC74C\\GPS-02\\GPS-02\\vertex.glsl",
               "RelativeToolTip": "GPS-02\\vertex.glsl",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAA4AAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAADAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
               "WhenOpened": "2025-09-22T05:59:48.473Z",
               "EditorCaption": ""
@@ -58,7 +58,7 @@
               "RelativeDocumentMoniker": "GPS-02\\main.cpp",
               "ToolTip": "C:\\Users\\dnwls\\Desktop\\\uCEF4\uD4E8\uD130 \uADF8\uB798\uD53D\uC2A4 \uACFC\uC81C \uBAA8\uC74C\\GPS-02\\GPS-02\\main.cpp",
               "RelativeToolTip": "GPS-02\\main.cpp",
-              "ViewState": "AgIAAKIAAAAAAAAAAAAAALoAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAO4AAAAAAAAAAAAQwAABAAASAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
               "WhenOpened": "2025-09-22T05:50:52.984Z",
               "EditorCaption": ""

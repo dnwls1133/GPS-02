@@ -1,8 +1,15 @@
 ﻿#version 330 core
  
- layout (location = 0) in vec3 vPos; // 위치 속성의 위치값 0
+//--- in_Position:attribute index 0
+//--- in_Color:attribute index 1
+
+layout(location = 0) in vec3 in_Position; // 위치
+layout(location = 1) in vec3 in_Color;    // 색상
+out vec3 out_Color;
+
  
  void main()
  {
-  gl_Position = vec4(vPos.x,vPos.y,vPos.z,1.0); // 위치 설정 
+  gl_Position = vec4(in_Position.x,in_Position.y,in_Position.z,1.0); // 위치 설정 
+  out_Color = in_Color; // 색상 전달
  } 

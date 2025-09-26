@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <iostream>
+#include <vector>
 #include <gl/glew.h>
 #include <gl/freeglut.h>
 #include <gl/freeglut_ext.h>
@@ -12,15 +13,43 @@ GLuint make_shaderProgram();
 GLvoid drawScene();
 GLvoid Reshape(int w, int h);
 GLvoid InitBuffer();
+GLvoid Keyboard(unsigned char key, int x, int y);
+GLvoid Mouse(int button, int state, int x, int y);
+GLvoid UpdateBuffer(); // 동적 버퍼 업데이트 함수
+
 //--- 필요한 변수 선언
 GLint width, height;
 GLuint shaderProgramID;
 GLuint vertexShader;
 GLuint fragmentShader;
 GLuint vaoID; // VAO 추가
-GLuint VAO, VBO_position; // VBO 추가
+
+// 동적 점 데이터 저장
+std::vector<GLfloat> points;
+std::vector<GLfloat> colors;
 
 
+const GLfloat triShape[3][3] = {
+    {-0.5f, -0.5f, 0.0f},
+    {0.5f, -0.5f, 0.0f},
+    {0.0f, 0.5f, 0.0f}
+}; // 삼각형의 세 버텍스 좌표
+const GLfloat triColor[3][3] = {
+    {1.0f, 0.0f, 0.0f},
+    {0.0f, 1.0f, 0.0f},
+    {0.0f, 0.0f, 1.0f}
+}; // 삼각형의 세 버텍스 색상
+
+GLuint vao, vbo[2];
+
+
+void WNDW_CRDN_TO_OPNG_CRDN(int x, int y, float& ox, float& oy)
+{
+    int w = glutGet(GLUT_WINDOW_WIDTH);
+    int h = glutGet(GLUT_WINDOW_HEIGHT);
+    ox = (float)x / (float)w * 2.0f - 1.0f;
+    oy = 1.0f - (float)y / (float)h * 2.0f;
+}
 
 char* filetobuf(const char* file)
 {
@@ -43,8 +72,8 @@ char* filetobuf(const char* file)
 //--- 메인 함수
 int main(int argc, char** argv)
 {
-    width = 500;
-    height = 500;
+    width = 800;
+    height = 600;
     //--- 윈도우생성하기
     glutInit(&argc, argv);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);
@@ -53,62 +82,64 @@ int main(int argc, char** argv)
     glutCreateWindow("Example1");
     //--- GLEW 초기화하기
     glewExperimental = GL_TRUE;
+    glewInit();
+
     GLenum err = glewInit();
     if (err != GLEW_OK) {
         std::cerr << "GLEW 초기화 실패: " << glewGetErrorString(err) << std::endl;
         return -1;
     }
-    //--- 세이더읽어와서세이더프로그램만들기: 사용자정의함수호출
-    make_vertexShaders();
-    //--- 버텍스세이더만들기
-    make_fragmentShaders();
-    //--- 프래그먼트세이더만들기
-    shaderProgramID = make_shaderProgram();
-    // VAO 생성 및 바인딩
-    glGenVertexArrays(1, &vaoID);
-    glBindVertexArray(vaoID);
-    glutDisplayFunc(drawScene);
-    glutReshapeFunc(Reshape);
+	make_shaderProgram();
+    InitBuffer();
+
+	glutDisplayFunc(drawScene);
+	glutMouseFunc(Mouse);
+	glutReshapeFunc(Reshape);
+
+    // 키보드 콜백함수 등록
+	glutKeyboardFunc(Keyboard);
     glutMainLoop();
     return 0;
 }
 
+GLchar *vertexSource,*fragmentSource; // 소스코드 저장 변수
+
+
+
 void make_vertexShaders()
 {
-    char* vertexSource = filetobuf("vertex.glsl");
-    if (!vertexSource) {
-        std::cerr << "vertex.glsl 파일을 읽을 수 없습니다." << std::endl;
-        exit(-1);
-    }
-    //--- 버텍스세이더읽어저장하고컴파일하기
-    //--- filetobuf: 사용자정의 함수로 텍스트를읽어서문자열에저장하는함수
-    vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertexShader, 1, &vertexSource, NULL);
-    glCompileShader(vertexShader);
-    delete[] vertexSource;
-    GLint result;
-    GLchar errorLog[512];
-    glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &result);
-    if (!result)
+	vertexSource = filetobuf("vertex.glsl");
+	// --- 버텍스세이더읽어저장하기
+	vertexShader = glCreateShader(GL_VERTEX_SHADER);
+    //--- 세이더 코드를 세이더 객체에 넣기
+	glShaderSource(vertexShader, 1, (const GLchar**)&vertexSource, NULL);
+
+	// --- 세이더 컴파일하기
+	glCompileShader(vertexShader);
+
+	//--- 컴파일오류확인하기
+	GLint result;
+	GLchar errorLog[512];
+	glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &result);    
+    if(!result)
     {
         glGetShaderInfoLog(vertexShader, 512, NULL, errorLog);
-        std::cerr << "ERROR: vertex shader 컴파일 실패\n" << errorLog << std::endl;
+        std::cerr << "ERROR: vertex_shader 컴파일 실패\n" << errorLog << std::endl;
         exit(-1);
     }
+	
+
+
 }
 
 void make_fragmentShaders()
 {
-    char* fragmentSource = filetobuf("fragment.glsl");
-    if (!fragmentSource) {
-        std::cerr << "fragment.glsl 파일을 읽을 수 없습니다." << std::endl;
-        exit(-1);
-    }
-    //--- 프래그먼트세이더읽어저장하고컴파일하기
+    fragmentSource = filetobuf("fragment.glsl");
+    
     fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
     glShaderSource(fragmentShader, 1, &fragmentSource, NULL);
     glCompileShader(fragmentShader);
-    delete[] fragmentSource;
+  
     GLint result;
     GLchar errorLog[512];
     glGetShaderiv(fragmentShader, GL_COMPILE_STATUS, &result);
@@ -121,24 +152,23 @@ void make_fragmentShaders()
 }
 
 
+
 GLuint make_shaderProgram()
 {
-    GLint result;
-    GLchar errorLog[512];
-    GLuint shaderID = glCreateProgram();
-    glAttachShader(shaderID, vertexShader);
-    glAttachShader(shaderID, fragmentShader);
-    glLinkProgram(shaderID);
-    glDeleteShader(vertexShader);
-    glDeleteShader(fragmentShader);
-    glGetProgramiv(shaderID, GL_LINK_STATUS, &result);
-    if (!result) {
-        glGetProgramInfoLog(shaderID, 512, NULL, errorLog);
-        std::cerr << "ERROR: shader program 연결 실패\n" << errorLog << std::endl;
-        return 0;
-    }
-    glUseProgram(shaderID);
-    return shaderID;
+	make_vertexShaders();
+	make_fragmentShaders();
+    
+	shaderProgramID = glCreateProgram();
+
+	glAttachShader(shaderProgramID, vertexShader);
+	glAttachShader(shaderProgramID, fragmentShader);
+	glLinkProgram(shaderProgramID);
+
+	glDeleteShader(vertexShader);
+	glDeleteShader(fragmentShader);
+
+	glUseProgram(shaderProgramID);
+	return shaderProgramID;
 }
 
 GLvoid drawScene()
@@ -146,49 +176,104 @@ GLvoid drawScene()
     //--- 콜백 함수: 그리기콜백함수
     GLfloat rColor = 0.0f, gColor = 0.0f, bColor = 1.0f;
     glClearColor(rColor, gColor, bColor, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT || GL_DEPTH_BUFFER_BIT);
     glUseProgram(shaderProgramID);
-    glBindVertexArray(vaoID);
-    glPointSize(5.0f);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
-    glutSwapBuffers();
+    // 사용할 VAO 불러오기
+    glBindVertexArray(vao);
+    if (points.size() >= 9) {
+		int triangleCount = points.size() / 9; // 삼각형 개수 계산
+        for(int i = 0; i < triangleCount; i++) {
+            glDrawArrays(GL_TRIANGLES, i * 3, 3); // 각 삼각형을 그리기
+		}
+    }
+  
+
+	glutSwapBuffers(); // 더블버퍼링이므로 버퍼스왑
 }
 
-const float vertexPosition[] = {
-    0.5,1.0,0.0,
-    0.0,0.0,0.0,
-    1.0,0.0,0.0
-};
 
-const float vertexColor[] = {
-    1.0,0.0,0.0,
-    0.0,1.0,0.0,
-    0.0,0.0,1.0
-};
-
-
-
-GLvoid InitBuffer()
-{
-	//---VAO, VBO생성
-	glGenVertexArrays(1, &VAO); // VAO생성
-	glGenBuffers(1, &VBO_position); // VBO생성
-
-	glBindVertexArray(VAO); // VAO바인딩
-
-	glBindBuffer(GL_ARRAY_BUFFER, VBO_position); // VBO바인딩
-
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertexPosition), vertexPosition, GL_STATIC_DRAW);
-
-
-    // 현재 바인딩되어있는 VBO를 0번째 attribute에 가져오도록 저장하고 그 인덱스의 attribute를 활성화
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), 0); 
-	glEnableVertexAttribArray(0); // 0번째 attribute활성화
-
-}
 //--- 다시그리기콜백함수
 
 GLvoid Reshape(int w, int h)
 {
     glViewport(0, 0, w, h);
+}
+
+
+
+
+GLvoid InitBuffer()
+{
+	glGenVertexArrays(1, &vao); // VAO 생성
+	glBindVertexArray(vao); // VAO 바인딩
+	glGenBuffers(2, vbo); // VBO 2개 생성
+	
+
+
+}
+GLvoid UpdateBuffer()
+{
+	if (points.empty()) return; // 점 데이터가 없으면 종료
+
+	glBindVertexArray(vao); // VAO 바인딩
+
+    // 첫번째 VBO에 버텍스 좌표 데이터 넣기
+	glBindBuffer(GL_ARRAY_BUFFER, vbo[0]);
+	glBufferData(GL_ARRAY_BUFFER, points.size() * sizeof(GLfloat), points.data(), GL_DYNAMIC_DRAW);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (GLvoid*)0);
+    glEnableVertexAttribArray(0);
+	// 두번째 VBO에 버텍스 색상 데이터 넣기
+	glBindBuffer(GL_ARRAY_BUFFER, vbo[1]);
+	glBufferData(GL_ARRAY_BUFFER, colors.size() * sizeof(GLfloat), colors.data(), GL_DYNAMIC_DRAW);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (GLvoid*)0);
+	glEnableVertexAttribArray(1);
+}
+
+GLvoid Keyboard(unsigned char key, int x, int y)
+{
+    switch (key) {
+    case 27: // ESC키
+        glutLeaveMainLoop(); // 메인루프 탈출
+        break;
+    }
+}
+
+GLvoid Mouse(int button, int state, int x, int y)
+{
+	float ox, oy;
+	WNDW_CRDN_TO_OPNG_CRDN(x, y, ox, oy);
+    if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN) {
+        std::cout << "마우스 좌표: (" << ox << ", " << oy << ")" << std::endl;
+
+		float size = 0.05f; // 삼각형 크기
+
+
+        // 삼각형의 세 점 좌표 (클릭 위치 기준)
+        // 위쪽 점
+        points.push_back(ox);           // x
+        points.push_back(oy + size);    // y  
+        points.push_back(0.0f);         // z
+
+        // 왼쪽 아래 점
+        points.push_back(ox - size);    // x
+        points.push_back(oy - size);    // y
+        points.push_back(0.0f);         // z
+
+        // 오른쪽 아래 점  
+        points.push_back(ox + size);    // x
+        points.push_back(oy - size);    // y
+        points.push_back(0.0f);         // z
+
+        // 각 점의 색상 추가 (빨강, 초록, 파랑)
+        colors.push_back(1.0f); colors.push_back(0.0f); colors.push_back(0.0f); // 빨강
+        colors.push_back(0.0f); colors.push_back(1.0f); colors.push_back(0.0f); // 초록  
+        colors.push_back(0.0f); colors.push_back(0.0f); colors.push_back(1.0f); // 파랑
+
+        // 버퍼 업데이트
+        UpdateBuffer();
+
+        // 화면 다시 그리기
+        glutPostRedisplay();
+
+    }
 }

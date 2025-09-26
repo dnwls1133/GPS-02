@@ -1,6 +1,7 @@
 ﻿#version 330 core
+ in vec3 out_Color;
  out vec4 FragColor;
  void main ()
  {
-     FragColor = vec4(1.0f,0.5f,0.3f,1.0f); // 설정한 색상으로 출력
+     FragColor = vec4(out_Color,1.0f); // 설정한 색상으로 출력
  }
