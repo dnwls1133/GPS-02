@@ -6,6 +6,9 @@
 #include <gl/glew.h>
 #include <gl/freeglut.h>
 #include <gl/freeglut_ext.h>
+#include "shapeinfo.h"
+
+using namespace std;
 
 void make_vertexShaders();
 void make_fragmentShaders();
@@ -23,6 +26,11 @@ GLuint shaderProgramID;
 GLuint vertexShader;
 GLuint fragmentShader;
 GLuint vaoID; // VAO 추가
+
+
+ShapeInfo shape[10]; // 최대 10개의 도형 정보 저장
+int shapeCount = 0; // 현재 저장된 도형 개수
+ShapeType currentShapeType = POINT1; // 현재 선택된 도형 타입
 
 // 동적 점 데이터 저장
 std::vector<GLfloat> points;
@@ -176,16 +184,42 @@ GLvoid drawScene()
     //--- 콜백 함수: 그리기콜백함수
     GLfloat rColor = 0.0f, gColor = 0.0f, bColor = 1.0f;
     glClearColor(rColor, gColor, bColor, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT || GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glUseProgram(shaderProgramID);
     // 사용할 VAO 불러오기
     glBindVertexArray(vao);
-    if (points.size() >= 9) {
-		int triangleCount = points.size() / 9; // 삼각형 개수 계산
-        for(int i = 0; i < triangleCount; i++) {
-            glDrawArrays(GL_TRIANGLES, i * 3, 3); // 각 삼각형을 그리기
-		}
+
+    // 각 도형을 순서대로 그리기
+
+	int vertexOffset = 0; // 버텍스 오프셋 초기화
+    for (int i = 0; i < shapeCount; ++i)
+    {
+        switch (shape[i].type)
+        {
+        case ShapeType::POINT1:
+			glPointSize(shape[i].size);
+            glDrawArrays(GL_POINTS, vertexOffset, shape[i].vertices.size());
+			break;
+        case ShapeType::LINE:
+            glLineWidth(shape[i].size);
+			glDrawArrays(GL_LINES, vertexOffset, shape[i].vertices.size());
+			break;
+		case ShapeType::TRIANGLE:
+			glDrawArrays(GL_TRIANGLES, vertexOffset, shape[i].vertices.size());
+			break;
+		case ShapeType::RECTANGLE:
+			glDrawArrays(GL_TRIANGLES, vertexOffset, shape[i].vertices.size());
+			break;
+        }
+        vertexOffset += shape[i].vertices.size();
     }
+
+  //  if (points.size() >= 9) {
+		//int triangleCount = points.size() / 9; // 삼각형 개수 계산
+  //      for(int i = 0; i < triangleCount; i++) {
+  //          glDrawArrays(GL_TRIANGLES, i * 3, 3); // 각 삼각형을 그리기
+		//}
+  //  }
   
 
 	glutSwapBuffers(); // 더블버퍼링이므로 버퍼스왑
@@ -213,18 +247,43 @@ GLvoid InitBuffer()
 }
 GLvoid UpdateBuffer()
 {
-	if (points.empty()) return; // 점 데이터가 없으면 종료
+	
+	vector<GLfloat> allVertices;
+    vector<GLfloat> allColors;
+
+    for (int i = 0; i < shapeCount; ++i) {
+        for (const auto& vertex : shape[i].vertices) {
+            allVertices.push_back(vertex.x);
+			allVertices.push_back(vertex.y);
+            allVertices.push_back(vertex.z);
+
+            // 선택된 도형은 노란색으로 강조
+            if (shape[i].selected) {
+                allColors.push_back(1.0f); // R
+                allColors.push_back(1.0f); // G
+                allColors.push_back(0.5f); // B (노란색)
+            }
+            else {
+                allColors.push_back(vertex.r);
+                allColors.push_back(vertex.g);
+                allColors.push_back(vertex.b);
+            }
+
+        }
+    }
+    
+    if (allVertices.empty()) return; // 점 데이터가 없으면 종료
 
 	glBindVertexArray(vao); // VAO 바인딩
 
     // 첫번째 VBO에 버텍스 좌표 데이터 넣기
 	glBindBuffer(GL_ARRAY_BUFFER, vbo[0]);
-	glBufferData(GL_ARRAY_BUFFER, points.size() * sizeof(GLfloat), points.data(), GL_DYNAMIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, allVertices.size() * sizeof(GLfloat), allVertices.data(), GL_DYNAMIC_DRAW);
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (GLvoid*)0);
     glEnableVertexAttribArray(0);
 	// 두번째 VBO에 버텍스 색상 데이터 넣기
 	glBindBuffer(GL_ARRAY_BUFFER, vbo[1]);
-	glBufferData(GL_ARRAY_BUFFER, colors.size() * sizeof(GLfloat), colors.data(), GL_DYNAMIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, allColors.size() * sizeof(GLfloat), allColors.data(), GL_DYNAMIC_DRAW);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (GLvoid*)0);
 	glEnableVertexAttribArray(1);
 }
@@ -232,10 +291,156 @@ GLvoid UpdateBuffer()
 GLvoid Keyboard(unsigned char key, int x, int y)
 {
     switch (key) {
+    case 'p':
+    {
+		currentShapeType = ShapeType::POINT1;
+    }
+    break;
+    case 'l':
+    {
+		currentShapeType = ShapeType::LINE;
+    }
+    break;
+    case 't':
+    {
+        currentShapeType = ShapeType::TRIANGLE;
+    }
+    break;
+    case 'r':
+    {
+        currentShapeType = ShapeType::RECTANGLE;
+	}
+	break;
+    case 'w':
+        {
+        for (int i = 0; i < shapeCount; ++i)
+        {
+            if (shape[i].selected)
+            {
+                for (int f = 0; f < shape[i].vertices.size(); f++)
+                {
+                    shape[i].vertices[f].y += 0.05f; // 선택된 도형 위로 이동
+                }
+               
+            }
+        }
+	}
+	break;
+    case 's':
+    {
+        for (int i = 0; i < shapeCount; ++i)
+        {
+            if (shape[i].selected)
+            {
+                for (int f = 0; f < shape[i].vertices.size(); f++)
+                {
+                    shape[i].vertices[f].y -= 0.05f; // 선택된 도형 아래로 이동
+                }
+
+            }
+        }
+    }
+    break;
+    case 'a':
+    {
+        for (int i = 0; i < shapeCount; ++i)
+        {
+            if (shape[i].selected)
+            {
+                for (int f = 0; f < shape[i].vertices.size(); f++)
+                {
+                    shape[i].vertices[f].x -= 0.05f; // 선택된 도형 왼쪽으로 이동
+                }
+            }
+        }
+	}
+    break;
+    case 'd':
+    {
+        for (int i = 0; i < shapeCount; ++i)
+        {
+            if (shape[i].selected)
+            {
+                for (int f = 0; f < shape[i].vertices.size(); f++)
+                {
+                    shape[i].vertices[f].x += 0.05f; // 선택된 도형 오른쪽으로 이동
+                }
+            }
+        }
+	}
+    break;
+    case 'i':
+    {
+        for (int i = 0; i < shapeCount; ++i)
+        {
+            if (shape[i].selected)
+            {
+                for (int f = 0; f < shape[i].vertices.size(); f++)
+                {
+                    shape[i].vertices[f].x -= 0.05f; // 선택된 도형 오른쪽으로 이동
+					shape[i].vertices[f].y += 0.05f; // 선택된 도형 위로 이동
+                }
+            }
+		}
+    }
+    break;
+
+    case 'j':
+    {
+        for (int i = 0; i < shapeCount; ++i)
+        {
+            if (shape[i].selected)
+            {
+                for (int f = 0; f < shape[i].vertices.size(); f++)
+                {
+                    shape[i].vertices[f].x += 0.05f;
+                    shape[i].vertices[f].y += 0.05f;
+                }
+            }
+        }
+	}
+    break;
+
+    case 'k':
+    {
+        for (int i = 0; i < shapeCount; ++i)
+        {
+            if (shape[i].selected)
+            {
+                for (int f = 0; f < shape[i].vertices.size(); f++)
+                {
+                    shape[i].vertices[f].x -= 0.05f;
+                    shape[i].vertices[f].y -= 0.05f;
+                }
+            }
+        }
+	}
+    break;
+    case ';':
+    {
+        for(int i = 0; i < shapeCount; ++i)
+        {
+            if (shape[i].selected)
+            {
+                for (int f = 0; f < shape[i].vertices.size(); f++)
+                {
+                    shape[i].vertices[f].x += 0.05f;
+                    shape[i].vertices[f].y -= 0.05f;
+                }
+            }
+		}
+    }
+    break;
+
     case 27: // ESC키
         glutLeaveMainLoop(); // 메인루프 탈출
         break;
     }
+    // 버퍼 업데이트
+    UpdateBuffer();
+
+    // 화면 다시 그리기
+    glutPostRedisplay();
 }
 
 GLvoid Mouse(int button, int state, int x, int y)
@@ -245,30 +450,163 @@ GLvoid Mouse(int button, int state, int x, int y)
     if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN) {
         std::cout << "마우스 좌표: (" << ox << ", " << oy << ")" << std::endl;
 
-		float size = 0.05f; // 삼각형 크기
+        for (int i = 0; i < shapeCount; ++i)
+        {
+			shape[i].selected = false;
+			shape[i].size = 5.0f; // 선택된 도형 크기 증가
+        }
+
+        for (int i = 0; i < shapeCount; ++i)
+        {
+            switch (shape[i].type)
+            {
+            case ShapeType::POINT1:
+            {
+                float px = shape[i].vertices[0].x;
+                float py = shape[i].vertices[0].y;
+                float threshold = 0.05f; // 선택 임계값
+                if (abs(ox - px) < threshold && abs(oy - py) < threshold) {
+                    shape[i].selected = true;
+					shape[i].size = 10.0f; // 선택된 도형 크기 증가
+                }
+            }
+            break;
+            case ShapeType::LINE:
+            {
+                float x1 = shape[i].vertices[0].x;
+                float y1 = shape[i].vertices[0].y;
+                float x2 = shape[i].vertices[1].x;
+                float y2 = shape[i].vertices[1].y;
+
+                // 선분과 점 사이의 거리 계산
+                float A = ox - x1;
+                float B = oy - y1;
+                float C = x2 - x1;
+                float D = y2 - y1;
+                float dot = A * C + B * D;
+                float len_sq = C * C + D * D;
+                float param = (len_sq != 0) ? (dot / len_sq) : -1.0f;
+
+                float xx, yy;
+                if (param < 0) {
+                    xx = x1;
+                    yy = y1;
+                }
+                else if (param > 1) {
+                    xx = x2;
+                    yy = y2;
+                }
+                else {
+                    xx = x1 + param * C;
+                    yy = y1 + param * D;
+                }
+
+                float dx = ox - xx;
+                float dy = oy - yy;
+                float distance = sqrt(dx * dx + dy * dy);
+                float threshold = 0.05f; // 선택 임계값
+                if (distance < threshold) {
+                    shape[i].selected = true;
+					shape[i].size = 10.0f; // 선택된 도형 크기 증가
+                }
+            }
+            break;
+            case ShapeType::TRIANGLE:
+            {
+				float centerX = shape[i].vertices[0].x;
+                float centerY = shape[i].vertices[0].y - 0.05f;
+                if (ox >= centerX - 0.05f && ox <= centerX + 0.05f &&
+                    oy >= centerY - 0.05f && oy <= centerY + 0.05f) {
+                    shape[i].selected = true;
+					shape[i].size = 10.0f; // 선택된 도형 크기 증가
+                }
+            }
+            break;
+            case ShapeType::RECTANGLE:
+            {
+				float CenterX = shape[i].vertices[0].x + 0.05f;
+                float CenterY = shape[i].vertices[0].y - 0.05f;
+                if (ox >= CenterX - 0.05f && ox <= CenterX + 0.05f &&
+                    oy >= CenterY - 0.05f && oy <= CenterY + 0.05f) {
+                    shape[i].selected = true;
+					shape[i].size = 10.0f; // 선택된 도형 크기 증가
+				}
+            }
+            break;
+            }
+        }
 
 
-        // 삼각형의 세 점 좌표 (클릭 위치 기준)
-        // 위쪽 점
-        points.push_back(ox);           // x
-        points.push_back(oy + size);    // y  
-        points.push_back(0.0f);         // z
 
-        // 왼쪽 아래 점
-        points.push_back(ox - size);    // x
-        points.push_back(oy - size);    // y
-        points.push_back(0.0f);         // z
 
-        // 오른쪽 아래 점  
-        points.push_back(ox + size);    // x
-        points.push_back(oy - size);    // y
-        points.push_back(0.0f);         // z
 
-        // 각 점의 색상 추가 (빨강, 초록, 파랑)
-        colors.push_back(1.0f); colors.push_back(0.0f); colors.push_back(0.0f); // 빨강
-        colors.push_back(0.0f); colors.push_back(1.0f); colors.push_back(0.0f); // 초록  
-        colors.push_back(0.0f); colors.push_back(0.0f); colors.push_back(1.0f); // 파랑
 
+
+
+
+        if (shapeCount >= 10) {
+            std::cout << "더 이상 도형을 추가할 수 없습니다." << std::endl;
+            
+		}
+        else
+        {
+            shape[shapeCount].type = currentShapeType;
+            shape[shapeCount].size = 5.0f; // 기본 크기 설정
+
+
+            switch (currentShapeType) {
+            case ShapeType::POINT1:
+            {
+                Vertex v = { ox, oy, 0.0f, 1.0f, 1.0f, 0.0f }; // 빨간색 점
+                shape[shapeCount].vertices.push_back(v);
+            }
+            break;
+            case ShapeType::LINE:
+            {
+                Vertex vStart = { ox, oy, 0.0f, 0.0f, 1.0f, 0.0f }; // 녹색 시작점
+                Vertex vEnd = { ox + 0.2f , oy + 0.2f, 0.0f, 0.0f, 1.0f, 0.0f }; // 녹색 끝점
+                shape[shapeCount].vertices.push_back(vStart);
+                shape[shapeCount].vertices.push_back(vEnd);
+            }
+            break;
+            case ShapeType::TRIANGLE:
+            {
+                GLfloat size = 0.05f; // 삼각형 크기
+                Vertex v1 = { ox , oy + size, 0.0f, 1.0f, 0.0f, 0.0f }; // 빨간색
+                Vertex v2 = { ox - size, oy - size, 0.0f, 1.0f, 0.0f, 0.0f }; // 빨간색
+                Vertex v3 = { ox + size, oy - size, 0.0f, 1.0f, 0.0f, 0.0f }; // 빨간색
+                shape[shapeCount].vertices.push_back(v1);
+                shape[shapeCount].vertices.push_back(v2);
+                shape[shapeCount].vertices.push_back(v3);
+
+            }
+
+            break;
+            case ShapeType::RECTANGLE:
+            {
+                GLfloat size = 0.05f; // 사각형 크기
+                // 삼각형 두개 로 사각형 구성
+                Vertex v1 = { ox - size, oy + size, 0.0f, 0.0f, 0.0f, 1.0f }; // 파란색
+                Vertex v2 = { ox + size, oy + size, 0.0f, 0.0f, 0.0f, 1.0f }; // 파란색
+                Vertex v3 = { ox + size, oy - size, 0.0f, 0.0f, 0.0f, 1.0f }; // 파란색
+
+
+                Vertex v4 = { ox - size, oy - size, 0.0f, 0.0f, 0.0f, 1.0f }; // 파란색
+                Vertex v5 = { ox - size, oy + size, 0.0f, 0.0f, 0.0f, 1.0f }; // 파란색
+                Vertex v6 = { ox + size, oy - size, 0.0f, 0.0f, 0.0f, 1.0f }; // 파란색
+
+                shape[shapeCount].vertices.push_back(v1);
+                shape[shapeCount].vertices.push_back(v2);
+                shape[shapeCount].vertices.push_back(v3);
+                shape[shapeCount].vertices.push_back(v4);
+                shape[shapeCount].vertices.push_back(v5);
+                shape[shapeCount].vertices.push_back(v6);
+            }
+            break;
+            }
+            shapeCount++;
+        }
+		
         // 버퍼 업데이트
         UpdateBuffer();
 
