@@ -11,12 +11,15 @@ void make_fragmentShaders();
 GLuint make_shaderProgram();
 GLvoid drawScene();
 GLvoid Reshape(int w, int h);
+GLvoid InitBuffer();
 //--- 필요한 변수 선언
 GLint width, height;
 GLuint shaderProgramID;
 GLuint vertexShader;
 GLuint fragmentShader;
 GLuint vaoID; // VAO 추가
+GLuint VAO, VBO_position; // VBO 추가
+
 
 
 char* filetobuf(const char* file)
@@ -150,7 +153,41 @@ GLvoid drawScene()
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glutSwapBuffers();
 }
+
+const float vertexPosition[] = {
+    0.5,1.0,0.0,
+    0.0,0.0,0.0,
+    1.0,0.0,0.0
+};
+
+const float vertexColor[] = {
+    1.0,0.0,0.0,
+    0.0,1.0,0.0,
+    0.0,0.0,1.0
+};
+
+
+
+GLvoid InitBuffer()
+{
+	//---VAO, VBO생성
+	glGenVertexArrays(1, &VAO); // VAO생성
+	glGenBuffers(1, &VBO_position); // VBO생성
+
+	glBindVertexArray(VAO); // VAO바인딩
+
+	glBindBuffer(GL_ARRAY_BUFFER, VBO_position); // VBO바인딩
+
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertexPosition), vertexPosition, GL_STATIC_DRAW);
+
+
+    // 현재 바인딩되어있는 VBO를 0번째 attribute에 가져오도록 저장하고 그 인덱스의 attribute를 활성화
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), 0); 
+	glEnableVertexAttribArray(0); // 0번째 attribute활성화
+
+}
 //--- 다시그리기콜백함수
+
 GLvoid Reshape(int w, int h)
 {
     glViewport(0, 0, w, h);
